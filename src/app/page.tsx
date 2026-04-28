@@ -1,6 +1,6 @@
 'use client';
 import { supabase } from '@/utils/supabase';
-import { ArrowRight, Bike, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Bike, Loader2, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
@@ -8,7 +8,6 @@ export default function LoginPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
-  // BUG HUNTER: Check if user is already logged in and auto-redirect
   useEffect(() => {
     const checkUser = async () => {
       const { data: { session } } = await supabase.auth.getSession();
@@ -19,32 +18,30 @@ export default function LoginPage() {
 
   const handleLogin = async () => {
     setLoading(true);
+    
+    // THE PRO FIX: Redirect to the /auth/callback route instead of /dashboard
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: { 
-        // Senior Dev Tip: Dynamically get the origin for redirect safety
-        redirectTo: `${window.location.origin}/dashboard` 
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: {
+          access_type: 'offline',
+          prompt: 'consent',
+        },
       }
     });
+
     if (error) {
-      alert("Login Error: " + error.message);
+      alert("Auth Error: " + error.message);
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 font-sans selection:bg-blue-500 selection:text-white">
-      {/* Background Decorative Element */}
-      <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-900/10 rounded-full blur-[120px]"></div>
-        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-rose-900/10 rounded-full blur-[120px]"></div>
-      </div>
-
+    <div className="min-h-screen bg-[#050505] flex items-center justify-center p-4 font-sans">
       <div className="w-full max-w-md relative">
-        {/* Main Card */}
         <div className="bg-[#0f0f0f] border border-gray-900 p-8 md:p-10 rounded-[2.5rem] shadow-2xl relative overflow-hidden">
           
-          {/* Header Section */}
           <div className="text-center mb-10">
             <div className="inline-flex items-center justify-center w-16 h-16 bg-[#151515] border border-gray-800 rounded-2xl mb-6 shadow-inner">
               <Bike className="text-blue-500" size={32} />
@@ -54,46 +51,39 @@ export default function LoginPage() {
             </h1>
             <div className="flex items-center justify-center gap-2">
                <span className="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
-               <p className="text-gray-600 text-[10px] font-mono tracking-[0.3em] uppercase">Inventory Management System</p>
+               <p className="text-gray-600 text-[10px] font-mono tracking-[0.3em] uppercase text-center">Enterprise Grade Inventory</p>
             </div>
           </div>
 
-          {/* Action Section */}
           <div className="space-y-4">
             <button 
               onClick={handleLogin}
               disabled={loading}
-              className="w-full group flex items-center justify-between bg-white text-black p-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:bg-gray-200 active:scale-95 disabled:opacity-50"
+              className="w-full group flex items-center justify-between bg-white text-black p-4 rounded-2xl font-black text-xs uppercase tracking-widest transition-all hover:bg-gray-100 active:scale-95 disabled:opacity-70"
             >
               <div className="flex items-center gap-3">
-                <img src="https://www.google.com/favicon.ico" className="w-5 h-5" alt="G" />
-                {loading ? 'Connecting...' : 'Continue with Gmail'}
+                {loading ? <Loader2 className="animate-spin" size={20} /> : <img src="https://www.google.com/favicon.ico" className="w-5 h-5" alt="G" />}
+                {loading ? 'Authenticating...' : 'Sign in with Google'}
               </div>
-              <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
+              {!loading && <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />}
             </button>
 
-            <p className="text-center text-gray-700 text-[9px] uppercase tracking-widest leading-relaxed">
-              Authorized access only. By signing in, you agree to the showroom data security protocols.
+            <p className="text-center text-gray-700 text-[9px] uppercase tracking-widest leading-relaxed px-4">
+              Secure multi-tenant environment. Your data is isolated and encrypted.
             </p>
           </div>
 
-          {/* Footer Features - Hidden on very small screens */}
           <div className="mt-10 pt-8 border-t border-gray-900 grid grid-cols-2 gap-4">
             <div className="flex items-center gap-2 opacity-40">
               <ShieldCheck size={14} className="text-blue-500" />
-              <span className="text-[8px] font-bold text-gray-400 uppercase tracking-tighter">Secure Auth</span>
+              <span className="text-[8px] font-bold text-gray-400 uppercase tracking-tighter">V4.4 Stable</span>
             </div>
             <div className="flex items-center gap-2 opacity-40 justify-end">
-              <span className="text-[8px] font-bold text-gray-400 uppercase tracking-tighter">Live Stock sync</span>
+              <span className="text-[8px] font-bold text-gray-400 uppercase tracking-tighter">Global Cloud</span>
               <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
             </div>
           </div>
         </div>
-
-        {/* Version Badge */}
-        <p className="text-center mt-6 text-gray-800 text-[10px] font-mono tracking-widest">
-          VERSION 3.5.0 // ENTERPRISE BUILD
-        </p>
       </div>
     </div>
   );
